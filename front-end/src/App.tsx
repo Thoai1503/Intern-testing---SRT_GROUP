@@ -1,122 +1,248 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import "./App.css";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import todoQuery from "./query/todo";
+import { createTodo, getTodos } from "./service/todo";
+import { message } from "antd";
+import TodoList from "./components/todo/TodoList";
+import AppNavbar from "./components/layout/AppNavbar";
+import AppFooter from "./components/layout/AppFooter";
+// import dayjs, { Dayjs } from "dayjs";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const queryClient = useQueryClient();
+  const [currentPage, setCurrentPage] = useState(0);
+  const pageSize = 4;
+  const { data } = useQuery({
+    queryKey: ["todos", currentPage, pageSize],
+    queryFn: () => getTodos(currentPage, pageSize),
+  });
+  const [newTodoTitle, setNewTodoTitle] = useState("");
+  const [newTodoDeadline, setNewTodoDeadline] = useState("");
+
+  const createTodoMutation = useMutation({
+    mutationFn: createTodo,
+    onSuccess: () => {
+      setNewTodoTitle("");
+      setNewTodoDeadline("");
+      setCurrentPage(0);
+      queryClient.invalidateQueries({ queryKey: todoQuery.getTodos.queryKey });
+    },
+  });
+
+  const handleAddTodo = () => {
+    const title = newTodoTitle.trim();
+    if (!title) {
+      message.error("Tên công việc không được để trống");
+      return;
+    }
+
+    createTodoMutation.mutate({
+      title,
+      description: null,
+      status: "TODO",
+      priority: 2,
+      deadlineAt: newTodoDeadline || null,
+    });
+  };
+
+  const handleAddTodoWithEnter = (
+    event: React.KeyboardEvent<HTMLInputElement>,
+  ) => {
+    if (event.key === "Enter") {
+      handleAddTodo();
+    }
+  };
+
+  // const [value, setValue] = useState<Dayjs | null>(dayjs("2022-04-17T15:30"));
+  console.log("Todos:", data);
+
+  const totalPages = data?.totalPages ?? 0;
+  const canGoPrev = currentPage > 0;
+  const canGoNext = totalPages > 0 && currentPage < totalPages - 1;
+
+  const visiblePages =
+    totalPages <= 7
+      ? Array.from({ length: totalPages }, (_, index) => index)
+      : [
+          ...Array.from(
+            { length: Math.min(5, totalPages) },
+            (_, index) => index,
+          ),
+          ...(currentPage > 4 && currentPage < totalPages - 3
+            ? [currentPage - 1, currentPage, currentPage + 1]
+            : []),
+          ...Array.from({ length: 2 }, (_, index) => totalPages - 2 + index),
+        ].filter(
+          (value, index, self) => value >= 0 && self.indexOf(value) === index,
+        );
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+      <div className="app-shell">
+        <AppNavbar />
 
-      <div className="ticks"></div>
+        <main className="flex-grow-1">
+          <div className="container">
+            <section className="py-4">
+              <div className="container py-5 h-100">
+                <div className="row d-flex justify-content-center align-items-center h-100">
+                  <div className="col">
+                    <div
+                      className="card"
+                      id="list1"
+                      style={{
+                        borderRadius: ".75rem",
+                        backgroundColor: "#eff1f2",
+                      }}
+                    >
+                      <div className="card-body py-4 px-4 px-md-5">
+                        <p className="h1 text-center mt-3 mb-4 pb-3 text-primary">
+                          <i className="fas fa-check-square me-1"></i>
+                          <u>Danh sách công việc</u>
+                        </p>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+                        <div className="pb-2">
+                          <div className="card">
+                            <div className="card-body">
+                              <div className="d-flex flex-row align-items-center">
+                                <input
+                                  type="text"
+                                  className="form-control form-control-lg"
+                                  id="exampleFormControlInput1"
+                                  placeholder="Add new..."
+                                  value={newTodoTitle}
+                                  onChange={(event) => {
+                                    console.log(
+                                      "New todo title:",
+                                      event.target.value,
+                                    );
+                                    setNewTodoTitle(event.target.value);
+                                  }}
+                                  onKeyDown={handleAddTodoWithEnter}
+                                />
+                                <label
+                                  htmlFor="todoDeadlineInput"
+                                  className="small text-muted ms-3 me-2 mb-0"
+                                >
+                                  Thêm deadline (nếu cần)
+                                </label>
+                                <input
+                                  type="datetime-local"
+                                  className="form-control form-control-sm w-auto me-3"
+                                  style={{ minWidth: "220px" }}
+                                  id="todoDeadlineInput"
+                                  aria-label="Set due date"
+                                  value={newTodoDeadline}
+                                  onChange={(event) => {
+                                    console.log(
+                                      "New todo deadline:",
+                                      event.target.value,
+                                    );
+                                    setNewTodoDeadline(event.target.value);
+                                  }}
+                                />
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+                                <div>
+                                  <button
+                                    type="button"
+                                    data-mdb-button-init
+                                    data-mdb-ripple-init
+                                    className="btn btn-primary"
+                                    onClick={handleAddTodo}
+                                    disabled={createTodoMutation.isPending}
+                                  >
+                                    {createTodoMutation.isPending
+                                      ? "Adding..."
+                                      : "Add"}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <hr className="my-4" />
+
+                        <div className="d-flex justify-content-end align-items-center mb-4 pt-2 pb-3">
+                          <p className="small mb-0 me-2 text-muted">Filter</p>
+                          <select data-mdb-select-init>
+                            <option value="1">All</option>
+                            <option value="2">Completed</option>
+                            <option value="3">Active</option>
+                            <option value="4">Has due date</option>
+                          </select>
+                          <p className="small mb-0 ms-4 me-2 text-muted">
+                            Sort
+                          </p>
+                          <select data-mdb-select-init>
+                            <option value="1">Added date</option>
+                            <option value="2">Due date</option>
+                          </select>
+                          <a
+                            href="#!"
+                            style={{ color: "#23af89" }}
+                            data-mdb-tooltip-init
+                            title="Ascending"
+                          >
+                            <i className="fas fa-sort-amount-down-alt ms-2"></i>
+                          </a>
+                        </div>
+
+                        <TodoList todos={data?.content ?? []} />
+
+                        <div className="d-flex justify-content-center align-items-center gap-2 mt-4 flex-wrap">
+                          <button
+                            type="button"
+                            className="btn btn-outline-secondary btn-sm"
+                            onClick={() => setCurrentPage((prev) => prev - 1)}
+                            disabled={!canGoPrev}
+                          >
+                            Truoc
+                          </button>
+
+                          {visiblePages.map((page) => (
+                            <button
+                              key={page}
+                              type="button"
+                              className={`btn btn-sm ${
+                                page === currentPage
+                                  ? "btn-primary"
+                                  : "btn-outline-primary"
+                              }`}
+                              onClick={() => setCurrentPage(page)}
+                            >
+                              {page + 1}
+                            </button>
+                          ))}
+
+                          <button
+                            type="button"
+                            className="btn btn-outline-secondary btn-sm"
+                            onClick={() => setCurrentPage((prev) => prev + 1)}
+                            disabled={!canGoNext}
+                          >
+                            Sau
+                          </button>
+
+                          <span className="small text-muted ms-2">
+                            Trang {totalPages === 0 ? 0 : currentPage + 1}/
+                            {totalPages}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </main>
+
+        <AppFooter />
+      </div>
     </>
-  )
+  );
 }
 
-export default App
+export default App;

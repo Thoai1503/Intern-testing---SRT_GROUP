@@ -1,0 +1,24 @@
+# Sensitive environment/config files
+**/.env
+**/.env.*
+!**/.env.example
+
+# Spring local/secret profile configs
+todo-backend/src/main/resources/application-local.properties
+todo-backend/src/main/resources/application-dev.properties
+todo-backend/src/main/resources/application-prod.properties
+todo-backend/src/main/resources/application-secrets.properties
+
+# Secret key/certificate files
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+
+# Cloud/service credential files
+**/*credentials*.json
+**/service-account*.json
+**/secrets*.json
+
