@@ -13,7 +13,12 @@ public class CorsConfig implements WebMvcConfigurer {
   public void addCorsMappings(CorsRegistry registry) {
       registry.addMapping("/**")
               .allowedOrigins(
-                      "http://localhost:5173"
+                      "http://localhost:5173",
+                            "http://localhost:82",
+                            "http://103.118.28.72:82",
+                            "https://todoapp-srt.duckdns.org/",
+                            "http://your-frontend-domain.com"
+
                    
               )
               .allowedMethods("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
