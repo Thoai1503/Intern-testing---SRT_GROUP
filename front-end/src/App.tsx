@@ -1,8 +1,9 @@
 import "./App.css";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import todoQuery from "./query/todo";
 import { createTodo, getTodos } from "./service/todo";
+import type { TodoDeadlineFilter, TodoStatus } from "./service/todo";
 import { message } from "antd";
 import TodoList from "./components/todo/TodoList";
 import AppNavbar from "./components/layout/AppNavbar";
@@ -13,12 +14,34 @@ function App() {
   const queryClient = useQueryClient();
   const [currentPage, setCurrentPage] = useState(0);
   const pageSize = 4;
+  const [selectedStatus, setSelectedStatus] = useState<TodoStatus | "ALL">(
+    "ALL",
+  );
+  const [selectedDeadlineFilter, setSelectedDeadlineFilter] = useState<
+    TodoDeadlineFilter | "ALL"
+  >("ALL");
+
   const { data } = useQuery({
-    queryKey: ["todos", currentPage, pageSize],
-    queryFn: () => getTodos(currentPage, pageSize),
+    queryKey: [
+      "todos",
+      currentPage,
+      pageSize,
+      selectedStatus,
+      selectedDeadlineFilter,
+    ],
+    queryFn: () =>
+      getTodos(currentPage, pageSize, {
+        status: selectedStatus === "ALL" ? undefined : selectedStatus,
+        deadlineFilter:
+          selectedDeadlineFilter === "ALL" ? undefined : selectedDeadlineFilter,
+      }),
   });
   const [newTodoTitle, setNewTodoTitle] = useState("");
   const [newTodoDeadline, setNewTodoDeadline] = useState("");
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [selectedStatus, selectedDeadlineFilter]);
 
   const createTodoMutation = useMutation({
     mutationFn: createTodo,
@@ -166,18 +189,38 @@ function App() {
 
                         <div className="d-flex justify-content-end align-items-center mb-4 pt-2 pb-3">
                           <p className="small mb-0 me-2 text-muted">Filter</p>
-                          <select data-mdb-select-init>
-                            <option value="1">All</option>
-                            <option value="2">Completed</option>
-                            <option value="3">Active</option>
-                            <option value="4">Has due date</option>
+                          <select
+                            className="form-select form-select-sm w-auto"
+                            value={selectedStatus}
+                            onChange={(event) =>
+                              setSelectedStatus(
+                                event.target.value as TodoStatus | "ALL",
+                              )
+                            }
+                          >
+                            <option value="ALL">Tất cả trạng thái</option>
+                            <option value="TODO">Chưa làm</option>
+                            <option value="IN_PROGRESS">Đang làm</option>
+                            <option value="DONE">Hoàn thành</option>
+                            <option value="CANCELLED">Hủy</option>
                           </select>
                           <p className="small mb-0 ms-4 me-2 text-muted">
-                            Sort
+                            Deadline
                           </p>
-                          <select data-mdb-select-init>
-                            <option value="1">Added date</option>
-                            <option value="2">Due date</option>
+                          <select
+                            className="form-select form-select-sm w-auto"
+                            value={selectedDeadlineFilter}
+                            onChange={(event) =>
+                              setSelectedDeadlineFilter(
+                                event.target.value as
+                                  | TodoDeadlineFilter
+                                  | "ALL",
+                              )
+                            }
+                          >
+                            <option value="ALL">Tất cả deadline</option>
+                            <option value="ACTIVE">Còn hạn</option>
+                            <option value="EXPIRED">Hết hạn</option>
                           </select>
                           <a
                             href="#!"

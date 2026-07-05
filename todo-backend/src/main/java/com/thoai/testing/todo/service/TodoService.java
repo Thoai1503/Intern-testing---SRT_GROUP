@@ -1,13 +1,21 @@
 package com.thoai.testing.todo.service;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import com.thoai.testing.todo.dto.TodoRequest;
+import com.thoai.testing.todo.entity.DeadlineFilter;
 import com.thoai.testing.todo.entity.TodoItem;
 import com.thoai.testing.todo.entity.TodoStatus;
 import com.thoai.testing.todo.exception.DuplicateTodoTitleException;
@@ -23,23 +31,33 @@ public class TodoService {
         this.todoRepository = todoRepository;
     }
 
-    public Page<TodoItem> getTodos(TodoStatus status, String keyword, int page, int size, String sortBy, String direction) {
+    public Page<TodoItem> getTodos(
+        TodoStatus status,
+        DeadlineFilter deadlineFilter,
+        String keyword,
+        LocalDateTime requestTime,
+        int page,
+        int size,
+        String sortBy,
+        String direction
+    ) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(resolveDirection(direction), resolveSortBy(sortBy)));
         String normalizedKeyword = keyword == null ? null : keyword.trim();
+        Specification<TodoItem> specification = buildFilterSpecification(status, normalizedKeyword);
 
-        if (status != null && StringUtils.hasText(normalizedKeyword)) {
-            return todoRepository.findByStatusAndTitleContainingIgnoreCase(status, normalizedKeyword, pageable);
+        List<TodoItem> records = todoRepository.findAll(specification, pageable.getSort());
+        List<TodoItem> filteredRecords = records.stream()
+            .filter(todo -> matchesDeadlineFilter(todo, deadlineFilter, requestTime))
+            .toList();
+
+        int start = (int) pageable.getOffset();
+        int end = Math.min(start + pageable.getPageSize(), filteredRecords.size());
+
+        if (start >= filteredRecords.size()) {
+            return new PageImpl<>(Collections.emptyList(), pageable, filteredRecords.size());
         }
 
-        if (status != null) {
-            return todoRepository.findByStatus(status, pageable);
-        }
-
-        if (StringUtils.hasText(normalizedKeyword)) {
-            return todoRepository.findByTitleContainingIgnoreCase(normalizedKeyword, pageable);
-        }
-
-        return todoRepository.findAll(pageable);
+        return new PageImpl<>(filteredRecords.subList(start, end), pageable, filteredRecords.size());
     }
 
     public TodoItem getTodo(Long id) {
@@ -114,5 +132,46 @@ public class TodoService {
 
     private Sort.Direction resolveDirection(String direction) {
         return "asc".equalsIgnoreCase(direction) ? Sort.Direction.ASC : Sort.Direction.DESC;
+    }
+
+    private Specification<TodoItem> buildFilterSpecification(
+        TodoStatus status,
+        String normalizedKeyword
+    ) {
+        return (root, query, criteriaBuilder) -> {
+            List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
+
+            if (status != null) {
+                predicates.add(criteriaBuilder.equal(root.get("status"), status));
+            }
+
+            if (StringUtils.hasText(normalizedKeyword)) {
+                predicates.add(
+                    criteriaBuilder.like(
+                        criteriaBuilder.lower(root.get("title")),
+                        "%" + normalizedKeyword.toLowerCase() + "%"
+                    )
+                );
+            }
+
+            return criteriaBuilder.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+    }
+
+    private boolean matchesDeadlineFilter(TodoItem todo, DeadlineFilter deadlineFilter, LocalDateTime requestTime) {
+        if (deadlineFilter == null) {
+            return true;
+        }
+
+        LocalDateTime deadlineAt = todo.getDeadlineAt();
+        if (deadlineAt == null) {
+            return false;
+        }
+
+        if (deadlineFilter == DeadlineFilter.EXPIRED) {
+            return deadlineAt.isBefore(requestTime);
+        }
+
+        return !deadlineAt.isBefore(requestTime);
     }
 }

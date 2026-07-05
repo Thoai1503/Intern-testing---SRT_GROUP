@@ -1,5 +1,7 @@
 package com.thoai.testing.todo.controller;
 
+import java.time.LocalDateTime;
+
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.thoai.testing.todo.dto.TodoRequest;
 import com.thoai.testing.todo.dto.TodoResponse;
 import com.thoai.testing.todo.dto.TodoStatusUpdateRequest;
+import com.thoai.testing.todo.entity.DeadlineFilter;
 import com.thoai.testing.todo.entity.TodoStatus;
 import com.thoai.testing.todo.service.TodoService;
 
@@ -35,13 +38,15 @@ public class TodoController {
     @GetMapping
     public Page<TodoResponse> getTodos(
         @RequestParam(required = false) TodoStatus status,
+        @RequestParam(required = false) DeadlineFilter deadlineFilter,
         @RequestParam(required = false) String keyword,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size,
         @RequestParam(defaultValue = "createdAt") String sortBy,
         @RequestParam(defaultValue = "desc") String direction
     ) {
-        return todoService.getTodos(status, keyword, page, size, sortBy, direction)
+        LocalDateTime requestTime = LocalDateTime.now();
+        return todoService.getTodos(status, deadlineFilter, keyword, requestTime, page, size, sortBy, direction)
             .map(TodoResponse::fromEntity);
     }
 

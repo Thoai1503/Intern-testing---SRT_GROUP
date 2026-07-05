@@ -19,6 +19,7 @@ export interface Todo {
 }
 
 export type TodoStatus = "TODO" | "IN_PROGRESS" | "DONE" | "CANCELLED";
+export type TodoDeadlineFilter = "ACTIVE" | "EXPIRED";
 
 export interface CreateTodoPayload {
   title: string;
@@ -36,9 +37,25 @@ export interface UpdateTodoPayload {
   deadlineAt: string | null;
 }
 
-export const getTodos = async (page = 0, size = 10): Promise<ResponseData> => {
+export interface TodoFilterParams {
+  status?: TodoStatus;
+  deadlineFilter?: TodoDeadlineFilter;
+}
+
+export const getTodos = async (
+  page = 0,
+  size = 10,
+  filters?: TodoFilterParams,
+): Promise<ResponseData> => {
   return await Request.get("/api/todos", {
-    params: { page, size },
+    params: {
+      page,
+      size,
+      ...(filters?.status ? { status: filters.status } : {}),
+      ...(filters?.deadlineFilter
+        ? { deadlineFilter: filters.deadlineFilter }
+        : {}),
+    },
   })
     .then((response) => {
       console.log("Fetched todos:", response);
