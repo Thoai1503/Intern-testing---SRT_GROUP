@@ -51,6 +51,12 @@ function App() {
       setCurrentPage(0);
       queryClient.invalidateQueries({ queryKey: todoQuery.getTodos.queryKey });
     },
+    onError: (error: any) => {
+      console.error("Error creating todo:", error);
+      message.error(
+        error?.response?.data?.message || "Đã xảy ra lỗi khi tạo công việc",
+      );
+    },
   });
 
   const handleAddTodo = () => {

@@ -58,7 +58,9 @@ public class TodoController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TodoResponse createTodo(@Valid @RequestBody TodoRequest request) {
-        return TodoResponse.fromEntity(todoService.createTodo(request));
+    	LocalDateTime requestTime = LocalDateTime.now();
+ 
+        return TodoResponse.fromEntity(todoService.createTodo(request,requestTime));
     }
 
     @PutMapping("/{id}")

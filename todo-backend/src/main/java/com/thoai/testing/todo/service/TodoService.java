@@ -19,6 +19,7 @@ import com.thoai.testing.todo.entity.DeadlineFilter;
 import com.thoai.testing.todo.entity.TodoItem;
 import com.thoai.testing.todo.entity.TodoStatus;
 import com.thoai.testing.todo.exception.DuplicateTodoTitleException;
+import com.thoai.testing.todo.exception.InvalidDateTimeException;
 import com.thoai.testing.todo.exception.TodoNotFoundException;
 import com.thoai.testing.todo.repository.TodoRepository;
 
@@ -65,7 +66,8 @@ public class TodoService {
             .orElseThrow(() -> new TodoNotFoundException(id));
     }
 
-    public TodoItem createTodo(TodoRequest request) {
+    public TodoItem createTodo(TodoRequest request,LocalDateTime requestTime) {
+    	if( request.deadlineAt()!=null &&request.deadlineAt().isBefore(requestTime))  throw new InvalidDateTimeException();
         String normalizedTitle = request.title().trim();
         if (todoRepository.existsByNormalizedTitle(normalizedTitle)) {
             throw new DuplicateTodoTitleException(normalizedTitle);
